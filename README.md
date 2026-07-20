@@ -29,6 +29,36 @@ Clears user and system temp folders, empties the Recycle Bin, and logs a timesta
 
 Logs are saved to `Desktop\Maintenance-Logs\` with a timestamped filename per run.
 
+
+
+### `Clear-RecycleBin-AllUsers-ReportOnly.ps1` / `Clear-RecycleBin-AllUsers.ps1`
+Cleans stale Recycle Bin items across every user profile on a machine, not just the
+signed-in user. Rather than relying on `Clear-RecycleBin` (which has no age filtering),
+these scripts read the true deletion timestamp straight out of each item's `$I` metadata
+record — a Windows FILETIME value parsed directly from the binary header — and act on
+anything older than a configurable threshold.
+
+Split into two scripts by purpose rather than a flag, so there's nothing to forget:
+the report-only script performs zero filesystem writes; the live script performs the
+actual deletion.
+
+**Usage:**
+```powershell
+# Preview what would be deleted — always run first
+.\Clear-RecycleBin-AllUsers-ReportOnly.ps1
+
+# Delete items older than 30 days (default)
+.\Clear-RecycleBin-AllUsers.ps1
+
+# Custom retention window
+.\Clear-RecycleBin-AllUsers.ps1 -DaysOld 7
+```
+Requires an elevated (Run as Administrator) session — reading or deleting another
+user's Recycle Bin contents requires rights a standard session doesn't have.
+
+Logs are saved to `Desktop\Maintenance-Logs\` with a timestamped entry per run.
+
+
 ## Sample Output
 
 ```
@@ -37,6 +67,13 @@ Cleaning: C:\Users\Example\AppData\Local\Temp
 Cleaning: C:\Windows\Temp
 Emptying Recycle Bin...
 Cleanup complete. Approx. temp space freed: 482.15 MB
+```
+
+```
+2026-07-15 11:23:25 - Cleanup started. Cutoff date: 06/15/2026 (DaysOld=30)
+2026-07-15 11:23:25 - Checking SID folder: C:\$Recycle.Bin\S-1-5-21-...-1002
+2026-07-15 11:23:25 - DELETED (paired): $I372M62.png + $R372M62.png
+2026-07-15 11:23:25 - Cleanup completed. Deleted (paired): 4 | Deleted (orphaned): 0 | Kept: 0 | Failed: 0
 ```
 
 ## Requirements
